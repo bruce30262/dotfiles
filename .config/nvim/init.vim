@@ -126,6 +126,32 @@ require('lualine').setup({
     }
   }
 })
+
+vim.api.nvim_create_user_command('W', function()
+  local fn, opt, uv = vim.fn, vim.bo, vim.uv
+  local buf, path, tick = fn.bufnr(), fn.expand('%:p'), vim.b.changedtick
+  assert(path ~= '' and opt.bt == '' and not opt.bin and (opt.fenc == '' or opt.fenc == 'utf-8'), 'Expected a UTF-8 file')
+  local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+  if (opt.eol or opt.fixeol) and (#lines > 1 or lines[1] ~= '' or fn.wordcount().bytes > 0) then
+    lines[#lines + 1] = ''
+  end
+  local data = table.concat(lines, ({ unix = '\n', dos = '\r\n', mac = '\r' })[opt.ff])
+  local fd, out = uv.pipe(), uv.new_pipe(false)
+  out:open(fd.write)
+  out:write((opt.bomb and '\239\187\191' or '') .. data, function() out:close() end)
+  vim.cmd('botright 5new | startinsert')
+  local term, pipe = fn.bufnr(), '/proc/' .. fn.getpid() .. '/fd/' .. fd.read
+  local cmd = { 'sh', '-c', 'exec sudo tee -- "$1" <"$2" >/dev/null', 'sh', path, pipe }
+  fn.jobstart(cmd, { term = true, on_exit = function(_, code)
+    uv.fs_close(fd.read)
+    if code ~= 0 then return end
+    if fn.bufexists(term) == 1 then vim.cmd('bwipeout! ' .. term) end
+    if fn.getbufvar(buf, 'changedtick') == tick and vim.api.nvim_buf_get_name(buf) == path then
+      vim.bo[buf].modified = false
+      vim.cmd('checktime ' .. buf)
+    end
+  end })
+end, {})
 END
 
 " Custom command Settings
