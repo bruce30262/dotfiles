@@ -1,15 +1,20 @@
 [user]
     name = Bruce Chen
-    email = bruce30262@pm.me
-    
+    email = 4478350+bruce30262@users.noreply.github.com
+
+[includeIf "hasconfig:remote.*.url:git@gitlab.com:*/**"]
+    path = gitlab
+[includeIf "hasconfig:remote.*.url:https://gitlab.com/**"]
+    path = gitlab
+[includeIf "hasconfig:remote.*.url:ssh://git@gitlab.com/**"]
+    path = gitlab
+
 [core]
-    excludesfile = ~/dotfiles/.gitignore_global
     editor= 'vim'
-    
+
 [github]
     user = bruce30262
-    email = bruce30262@pm.me
-    
+
 [alias]
     a = add
     aa = add -A

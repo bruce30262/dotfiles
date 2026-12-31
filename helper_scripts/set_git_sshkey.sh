@@ -1,17 +1,16 @@
 #!/usr/bin/env bash
 
-# Usage: EMAIL="<email>" KEY_FILE="<key_file>" ./set_git_sshkey.sh
-# If EMAIL or KEY_FILE isn't set in command line, it will just use the default one
-# The encryption is ed25519
-
-set -ex
+# Usage: KEY_COMMENT="work laptop" KEY_FILE="$HOME/.ssh/work" ./set_git_sshkey.sh
+# EMAIL is still accepted as a comment for existing callers.
+set -e
 
 CUR_DIR=$(dirname "$0")
+KEY_FILE=${KEY_FILE:-"$HOME/.ssh/id_ed25519"}
+KEY_COMMENT=${KEY_COMMENT:-${EMAIL:-}}
+if [[ -z "$KEY_COMMENT" ]]; then
+    KEY_COMMENT="key-$(od -An -N8 -tx1 /dev/urandom | tr -d '[:space:]')"
+fi
 
-EMAIL="${EMAIL:=bruce30262@pm.me}"
-KEY_FILE=${KEY_FILE:=~/.ssh/id_ed25519}
-
-$CUR_DIR/gen_sshkey.sh -C $EMAIL -f $KEY_FILE
+"$CUR_DIR/gen_sshkey.sh" -C "$KEY_COMMENT" -f "$KEY_FILE"
 eval "$(ssh-agent -s)"
-ssh-add $KEY_FILE
-
+ssh-add "$KEY_FILE"
